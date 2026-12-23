@@ -2,6 +2,12 @@
   "file": "tpl-MNI152NLin2009cAsym_from-MNI152NLin6Asym_mode-image_xfm.h5",
   "release": "https://github.com/racheew0502-blip/CST/releases/download/xfm-v1/",
   "source": "https://templateflow.s3.amazonaws.com/tpl-MNI152NLin2009cAsym/",
+  "git": {
+    "url": "https://github.com/racheew0502-blip/CST.git",
+    "tag": "xfm-git-v1",
+    "commit": "f0a98537d868fe5bdb9ce45f0a7a505b0b969671",
+    "blocks": 25
+  },
   "license": "docs/MNI-LICENSE.txt",
   "bytes": 204735104,
   "sha256": "2e3869a07b96aec406e0419ca2e434afc54882d37cc212b933b139d1b63a4dfe",

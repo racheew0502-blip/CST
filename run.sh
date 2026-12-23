@@ -12,7 +12,7 @@ if [[ "$(uname -sm)" != "Linux x86_64" ]]; then
 fi
 action="${1:-help}"
 if [[ "$action" == help || "$action" == --help ]]; then
-    echo 'bash run.sh xfm [release|source]'
+    echo 'bash run.sh xfm [release|source|git]'
     echo 'bash run.sh prepare <旧版目录> <模板环境> <分析环境> [上游图谱目录]'
     echo 'bash run.sh setup | test | scan | trial | extract | coverage | status | stop | resume [local|slurm]'
     echo 'bash run.sh spaces <组 A 来源空间> <组 B 2 mm 来源空间>'

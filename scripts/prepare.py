@@ -27,11 +27,44 @@ def check_hash(path, expected):
         raise ValueError(f"SHA256 校验失败，保留原文件供核查 {path}")
 
 
+def download_git():
+    # 在独立缓存中按需获取各层的数据，不改变代码仓库的分支和历史。
+    remote = spec["git"]
+    cache = offline / ".xfm-git-v1"
+    if cache.is_symlink():
+        raise ValueError("请核对 Git 缓存目录")
+    with tempfile.TemporaryDirectory(dir=offline) as tmp:
+        if not cache.exists():
+            checkout = Path(tmp) / "cache"
+            subprocess.run([
+                "git", "clone", "--bare", "--depth=1", "--single-branch", "--no-tags",
+                "--filter=blob:none", "--branch", remote["tag"], remote["url"], str(checkout),
+            ], check=True)
+            checkout.rename(cache)
+        git = ["git", f"--git-dir={cache}"]
+        head = subprocess.check_output(git + ["rev-parse", "HEAD"], text=True).strip()
+        url = subprocess.check_output(git + ["config", "--local", "remote.origin.url"], text=True).strip()
+        if head != remote["commit"] or url != remote["url"]:
+            raise ValueError(f"变换缓存的版本或来源不一致，请核对 {cache}")
+        # 已下载的块保存在 Git 对象库中。重试时重新拼接，保留原有 HTTP 断点。
+        assembled = Path(tmp) / xfm.name
+        count = remote["blocks"]
+        with assembled.open("xb") as stream:
+            for i in range(count):
+                print(f"Git 读取空间变换 {i + 1}/{count}", flush=True)
+                subprocess.run(git + ["cat-file", "blob", f"{head}:xfm.{i:02d}"],
+                               stdout=stream, check=True)
+        check_hash(assembled, spec["sha256"])
+        os.link(assembled, xfm)
+
+
 def download(source):
     partial = xfm.with_suffix(".h5.part")
     if xfm.is_symlink() or partial.is_symlink():
         raise ValueError("目标为符号链接，请核查 offline 目录")
-    if not xfm.exists():
+    if not xfm.exists() and source == "git":
+        download_git()
+    elif not xfm.exists():
         if not partial.exists() or partial.stat().st_size < spec["bytes"]:
             url = spec[source] + spec["file"]
             print("正在下载", url, flush=True)
@@ -113,7 +146,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
     fetch = sub.add_parser("xfm")
-    fetch.add_argument("source", choices=("release", "source"), nargs="?", default="release")
+    fetch.add_argument("source", choices=("release", "source", "git"), nargs="?", default="release")
     build = sub.add_parser("prepare")
     build.add_argument("previous", type=Path)
     build.add_argument("build", help="模板环境名或 Python 绝对路径")
