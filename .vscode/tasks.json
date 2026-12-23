@@ -281,6 +281,24 @@
         "panel": "dedicated",
         "clear": true
       }
+    },
+    {
+      "label": "CST 15 · 下载并校验空间变换",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": [
+        "${workspaceFolder}/run.sh",
+        "xfm"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
     }
   ],
   "inputs": [

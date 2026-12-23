@@ -12,11 +12,17 @@ if [[ "$(uname -sm)" != "Linux x86_64" ]]; then
 fi
 action="${1:-help}"
 if [[ "$action" == help || "$action" == --help ]]; then
+    echo 'bash run.sh xfm [release|source]'
+    echo 'bash run.sh prepare <旧版目录> <模板环境> <分析环境> [上游图谱目录]'
     echo 'bash run.sh setup | test | scan | trial | extract | coverage | status | stop | resume [local|slurm]'
     echo 'bash run.sh spaces <组 A 来源空间> <组 B 2 mm 来源空间>'
     echo 'bash run.sh scan3 | trial3 | extract3 | compare3 [local|slurm]'
     echo 'bash run.sh spaces3 <组 B 3 mm 来源空间>'
     exit 0
+fi
+if [[ "$action" == xfm || "$action" == prepare ]]; then
+    # 下载和准备均须显式调用，不在计算任务中联网。
+    exec python3 -IB "$base/scripts/prepare.py" "$@"
 fi
 if [[ "$action" == spaces ]]; then
     [[ $# -eq 3 ]] || { echo '请分别选择 组 A 和 组 B 的空间版本。' >&2; exit 2; }
@@ -27,6 +33,13 @@ elif [[ $# -gt 2 || (${2:-local} != local && ${2:-local} != slurm) ]]; then
 fi
 mkdir -p runs
 py="$base/offline/runtime/bin/python3"
+if [[ -f config/python.local ]]; then
+    py="$(<config/python.local)"
+    if [[ "$py" != /* || ! -x "$py" || ! -f "$py" ]]; then
+        echo '请核对 config/python.local 中的解释器绝对路径。' >&2
+        exit 3
+    fi
+fi
 ref="$base/offline/hcpa.npz"
 config_name=imaging
 run_root="$base/runs"
@@ -38,31 +51,36 @@ if [[ "$action" == stop || "$action" == status ]]; then
     [[ -x "$py" ]] || { echo '尚未安装离线运行环境，请先运行任务 00。' >&2; exit 3; }
     exec "${manager[@]}" "$action" "${control[@]}"
 fi
-if [[ ! -s offline/SHA256SUMS || ! -f "$ref" || ! -s offline/runtime.tar.gz ]]; then
-    echo '请将含 SHA256SUMS、runtime.tar.gz 和 hcpa.npz 的完整 offline/ 文件夹放到 run.sh 同级。' >&2
-    exit 2
-fi
-# 逐项校验离线包，清单必须包含运行时和标准参考。附带的其他参考一并校验。
-(
-    cd offline
-    for file in runtime.tar.gz hcpa.npz; do
-        awk -v file="$file" '$2==file || $2=="./"file || $2=="*"file {found=1} END{exit !found}' SHA256SUMS ||
-            { echo "离线校验清单缺少 $file" >&2; exit 2; }
-    done
-    sha256sum --strict -c SHA256SUMS
-)
-if [[ ! -x "$py" ]]; then
+if [[ -f config/python.local ]]; then
+    # 已有环境模式用固定的数组摘要复核本机生成的参考文件。
+    "$py" -IB scripts/prepare.py verify
+else
+    if [[ ! -s offline/SHA256SUMS || ! -f "$ref" || ! -s offline/runtime.tar.gz ]]; then
+        echo '请准备完整 offline/，或按已有环境方式执行 bash run.sh prepare <旧版目录>。' >&2
+        exit 2
+    fi
+    # 逐项校验离线包，清单必须包含运行时和标准参考。附带的其他参考一并校验。
     (
-        flock -n 9 || { echo '有其他窗口正在准备运行环境，请稍后重试。'; exit 2; }
         cd offline
-        if [[ ! -x "$py" ]]; then
-            tmp="$(mktemp -d .install-XXXXXXXX)"
-            tar -xzf runtime.tar.gz -C "$tmp"
-            "$tmp/runtime/bin/python3" -IB -c 'import numpy, scipy, nibabel, PIL'
-            mv -T "$tmp/runtime" runtime
-            rmdir "$tmp"
-        fi
-    ) 9>offline/.install.lock
+        for file in runtime.tar.gz hcpa.npz; do
+            awk -v file="$file" '$2==file || $2=="./"file || $2=="*"file {found=1} END{exit !found}' SHA256SUMS ||
+                { echo "离线校验清单缺少 $file" >&2; exit 2; }
+        done
+        sha256sum --strict -c SHA256SUMS
+    )
+    if [[ ! -x "$py" ]]; then
+        (
+            flock -n 9 || { echo '有其他窗口正在准备运行环境，请稍后重试。'; exit 2; }
+            cd offline
+            if [[ ! -x "$py" ]]; then
+                tmp="$(mktemp -d .install-XXXXXXXX)"
+                tar -xzf runtime.tar.gz -C "$tmp"
+                "$tmp/runtime/bin/python3" -IB -c 'import numpy, scipy, nibabel, PIL'
+                mv -T "$tmp/runtime" runtime
+                rmdir "$tmp"
+            fi
+        ) 9>offline/.install.lock
+    fi
 fi
 case "$action" in
     scan3|spaces3|trial3|extract3)
@@ -77,7 +95,7 @@ fi
 backend="${2:-local}"
 case "$action" in
   setup)
-    "$py" -IB -c 'import platform,numpy,scipy,nibabel,PIL;print("离线运行环境正常",platform.python_version(),platform.machine())'
+    "$py" -IB -c 'import platform,numpy,scipy,nibabel,PIL;print("运行环境正常",platform.python_version(),platform.machine())'
     echo '请按顺序运行自检和影像盘点。';;
   test)
     "$py" -IB -m unittest discover -s tests -v;;

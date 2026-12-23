@@ -10,6 +10,7 @@
 !/.vscode/tasks.json
 !/config/group_b_3mm.example.json
 !/config/imaging.example.json
+!/config/transform.json
 !/docs/MNI-LICENSE.txt
 !/docs/pyLesionLoad-LICENSE.txt
 !/run.sh
@@ -17,6 +18,7 @@
 !/scripts/coverage_summary.py
 !/scripts/imaging.py
 !/scripts/jobs.py
+!/scripts/prepare.py
 !/start.sh
 !/status.sh
 !/stop.sh

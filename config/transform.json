@@ -1,0 +1,11 @@
+{
+  "file": "tpl-MNI152NLin2009cAsym_from-MNI152NLin6Asym_mode-image_xfm.h5",
+  "release": "https://github.com/racheew0502-blip/CST/releases/download/xfm-v1/",
+  "source": "https://templateflow.s3.amazonaws.com/tpl-MNI152NLin2009cAsym/",
+  "license": "docs/MNI-LICENSE.txt",
+  "bytes": 204735104,
+  "sha256": "2e3869a07b96aec406e0419ca2e434afc54882d37cc212b933b139d1b63a4dfe",
+  "builder_sha256": "beb5d8c2bfc48be999ba8144e575a2b47bfb1f248b2ab0f5e3b04088237b18a8",
+  "settings_sha256": "c2e51d1c402424082083e982fefc755be63cf3be6b517183fca4b8cf18bcca0b",
+  "arrays_sha256": "b98429513bcd9a5def5f7923d44c57baa0ee7e64619e980a527acaaf53995c0a"
+}
