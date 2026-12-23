@@ -93,17 +93,73 @@ def download(source, background=False):
     print("SHA256 OK", spec["sha256"], xfm)
 
 
-def verify(path):
-    import numpy as np
+def array_digest(arrays):
     # 比对解压后的全部数组，避免受 ZIP 封装或压缩器版本差异影响。
     digest = hashlib.sha256()
+    for key in sorted(arrays):
+        array = arrays[key]
+        digest.update(str((key, array.dtype.str, array.shape)).encode())
+        digest.update(array.tobytes())
+    return digest.hexdigest()
+
+
+def verify(path):
+    import numpy as np
     with np.load(path, allow_pickle=False) as archive:
-        for key in sorted(archive.files):
-            array = archive[key]
-            digest.update(str((key, array.dtype.str, array.shape)).encode())
-            digest.update(array.tobytes())
-    if digest.hexdigest() != spec["arrays_sha256"]:
+        actual = array_digest(archive)
+    if actual != spec["arrays_sha256"]:
         raise ValueError("参考数组与基准不一致，请检查构建环境及分区，暂停提取")
+
+
+def grid_coordinates(ijk, xyz):
+    """仅用于已固定的 TemplateFlow 文件和目标网格上的整数采样点。"""
+    import numpy as np
+
+    # 以下偏移来自此 HDF5 文件的连续未压缩数据集。独立锁定原文件，
+    # 即使配置换版，也绝不能将此布局套用到其他变换文件。
+    check_hash(xfm, "2e3869a07b96aec406e0419ca2e434afc54882d37cc212b933b139d1b63a4dfe")
+    # TransformGroup/1 的中心、仿射参数及 TransformGroup/2 的网格参数。
+    center = np.fromfile(xfm, dtype="<f8", offset=8384, count=3)
+    params = np.fromfile(xfm, dtype="<f8", offset=8408, count=12)
+    matrix, translation = params[:9].reshape(3, 3), params[9:]
+    grid = np.fromfile(xfm, dtype="<f8", offset=8520, count=18)
+    if not np.array_equal(grid, [193, 229, 193, 96, 132, -78, 1, 1, 1,
+                                 -1, 0, 0, 0, -1, 0, 0, 0, 1]):
+        raise ValueError("变换文件网格不匹配")
+    # ITK 位移向量按 x 最快排列。RAS 转为 LPS 后先加位移，再绕中心应用仿射。
+    field = np.memmap(xfm, dtype="<f8", mode="r", offset=14600, shape=(193, 229, 193, 3))
+    sign = np.array([-1., -1., 1.])
+    points = xyz.astype(np.float64) * sign + field[tuple(ijk.T[::-1])]
+    mapped = (points - center) @ matrix.T + center + translation
+    return (mapped * sign).astype(np.float32)
+
+
+def finalize_build(raw, checked):
+    """仅处理新生成的临时文件。已安装的参考表始终只读校验。"""
+    import numpy as np
+
+    with np.load(raw, allow_pickle=False) as archive:
+        if len(archive.files) != len(set(archive.files)):
+            raise ValueError("参考文件含重复数组")
+        arrays = dict(archive)
+    if array_digest(arrays) == spec["arrays_sha256"]:
+        os.link(raw, checked)
+        return
+    previous = arrays.pop("nlin6", None)
+    if previous is None or array_digest(arrays) != spec["without_nlin6_sha256"]:
+        raise ValueError("坐标以外的数组不一致或缺少 nlin6，暂停安装，请检查分区和环境")
+    if (previous.shape != arrays["xyz"].shape or previous.dtype.str != "<f4"
+            or not np.isfinite(previous).all()):
+        raise ValueError("nlin6 坐标格式或数值异常，暂停安装")
+    print("仅 nlin6 不一致，使用已校验变换以双精度重新计算坐标。", flush=True)
+    arrays["nlin6"] = grid_coordinates(arrays["ijk"], arrays["xyz"])
+    delta = np.max(np.abs(arrays["nlin6"] - previous))
+    print(f"原始和重算坐标的最大分量差 {delta:.9g} mm，正在核对完整数组。", flush=True)
+    if array_digest(arrays) != spec["arrays_sha256"]:
+        raise ValueError("重算后仍与完整基准不一致，暂停安装")
+    with checked.open("xb") as stream:
+        np.savez_compressed(stream, **arrays)
+    verify(checked)
 
 
 def interpreter(name):
@@ -140,11 +196,12 @@ def prepare(args):
             raise ValueError("请指定本地 pyLesionLoad 根目录")
         with tempfile.TemporaryDirectory(dir=offline) as tmp:
             item = Path(tmp) / ref.name
+            checked = Path(tmp) / "checked.npz"
             print("正在构建参考文件，未访问病例目录。", flush=True)
             subprocess.run([interpreter(args.build), "-IB", str(builder), str(atlas),
                             str(xfm), str(item)], check=True)
-            subprocess.run([analysis, "-IB", __file__, "verify", str(item)], check=True)
-            os.link(item, ref)
+            subprocess.run([analysis, "-IB", __file__, "_finalize", str(item), str(checked)], check=True)
+            os.link(checked, ref)
     subprocess.run([analysis, "-IB", __file__, "verify"], check=True)
     if not local.exists():
         with local.open("x", encoding="utf8") as stream:
@@ -166,9 +223,15 @@ def main():
     build.add_argument("analysis", help="分析环境名或 Python 绝对路径")
     build.add_argument("atlas", nargs="?", type=Path, default=Path.home() / "pyLesionLoad")
     sub.add_parser("verify").add_argument("path", nargs="?", type=Path, default=ref)
+    finalize = sub.add_parser("_finalize")
+    finalize.add_argument("raw", type=Path)
+    finalize.add_argument("checked", type=Path)
     args = parser.parse_args()
     if args.action == "verify":
         verify(args.path)
+        return
+    if args.action == "_finalize":
+        finalize_build(args.raw, args.checked)
         return
     offline.mkdir(exist_ok=True)
     with (offline / ".prepare.lock").open("a") as lock:
