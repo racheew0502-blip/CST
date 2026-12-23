@@ -1,0 +1,331 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "CST 00 · 离线环境检查",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": [
+        "${workspaceFolder}/run.sh",
+        "setup"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "CST 01 · 合成自检",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": [
+        "${workspaceFolder}/run.sh",
+        "test"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "CST 02 · 主批盘点（A、B 2 mm）",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": [
+        "${workspaceFolder}/run.sh",
+        "scan",
+        "${input:backend}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "CST 03 · 主批空间（A、B 2 mm）",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": [
+        "${workspaceFolder}/run.sh",
+        "spaces",
+        "${input:group_a}",
+        "${input:group_b}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "CST 04 · 主批试跑（各取前五个 ID）",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": [
+        "${workspaceFolder}/run.sh",
+        "trial",
+        "${input:backend}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "CST 05 · 后台全量提取· 主批 B 2 mm",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": [
+        "${workspaceFolder}/run.sh",
+        "extract",
+        "${input:backend}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "CST 06 · 重算主批全量影像的预设界值覆盖统计",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": [
+        "${workspaceFolder}/run.sh",
+        "coverage",
+        "${input:backend}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "CST 07 · 查看状态和最后一行日志",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": [
+        "${workspaceFolder}/run.sh",
+        "status"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "CST 08 · 安全停止",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": [
+        "${workspaceFolder}/run.sh",
+        "stop"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "CST 09 · 继续上次中断的任务",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": [
+        "${workspaceFolder}/run.sh",
+        "resume"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "CST 10 · 可选 B 3 mm · 独立盘点",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": [
+        "${workspaceFolder}/run.sh",
+        "scan3",
+        "${input:backend}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "CST 11 · 可选 B 3 mm · 单独选择空间",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": [
+        "${workspaceFolder}/run.sh",
+        "spaces3",
+        "${input:group_b_3mm}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "CST 12 · 可选 B 3 mm · 独立试跑",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": [
+        "${workspaceFolder}/run.sh",
+        "trial3",
+        "${input:backend}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "CST 13 · 可选 B 3 mm · 独立全量提取",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": [
+        "${workspaceFolder}/run.sh",
+        "extract3",
+        "${input:backend}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "CST 14 · B 2 mm 与 3 mm · 对比最近两批全量影像",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": [
+        "${workspaceFolder}/run.sh",
+        "compare3",
+        "${input:backend}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    }
+  ],
+  "inputs": [
+    {
+      "id": "group_a",
+      "type": "pickString",
+      "description": "主批 A 原配准空间。未核实请保留 unknown",
+      "options": [
+        "unknown",
+        "MNI152NLin6Asym",
+        "MNI152NLin2009cAsym"
+      ],
+      "default": "unknown"
+    },
+    {
+      "id": "group_b",
+      "type": "pickString",
+      "description": "主批 B 2 mm 原配准空间。未核实请保留 unknown",
+      "options": [
+        "unknown",
+        "MNI152NLin6Asym",
+        "MNI152NLin2009cAsym"
+      ],
+      "default": "unknown"
+    },
+    {
+      "id": "group_b_3mm",
+      "type": "pickString",
+      "description": "仅修改 B 3 mm 独立批次的空间。未核实请保留 unknown",
+      "options": [
+        "unknown",
+        "MNI152NLin6Asym",
+        "MNI152NLin2009cAsym"
+      ],
+      "default": "unknown"
+    },
+    {
+      "id": "backend",
+      "type": "pickString",
+      "description": "选择运行方式，local 为此 Linux 主机上的后台任务，slurm 为集群提交",
+      "options": [
+        "local",
+        "slurm"
+      ],
+      "default": "local"
+    }
+  ]
+}

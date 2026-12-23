@@ -1,0 +1,51 @@
+{
+  "metric_mode": "six",
+  "thresholds_ml": [],
+  "trial_people": 5,
+  "template": {
+    "id": "hcpa",
+    "version": "a4563f88bf310f4b2fb139d507061030de2328c5",
+    "reference_space": "MNI152NLin2009cAsym",
+    "target_mm": 1,
+    "hemisphere": "left",
+    "regions": 16
+  },
+  "group_a": {
+    "enabled": true,
+    "space": "unknown",
+    "aligned_left": true,
+    "flip_ids": [],
+    "exclude_ids": [],
+    "qc_first": 10,
+    "warning_side_fraction": 0.95,
+    "label": null,
+    "unknown_units_confirmed_mm": false,
+    "root": "",
+    "layout": "flat",
+    "pattern": "(?P<id>[0-9]+)_mask\\.nii(?:\\.gz)?",
+    "accept_crossing_ids": []
+  },
+  "group_b": {
+    "enabled": true,
+    "space": "unknown",
+    "aligned_left": true,
+    "flip_ids": [],
+    "exclude_ids": [],
+    "qc_first": 10,
+    "warning_side_fraction": 0.95,
+    "label": null,
+    "unknown_units_confirmed_mm": false,
+    "root": "",
+    "layout": "subject_dirs",
+    "subject_dir_pattern": "sample-[0-9]+",
+    "skip_dirs": [
+      "qc"
+    ],
+    "pattern": "(?P<id>sample-[0-9]+)/.+\\.nii(?:\\.gz)?",
+    "lesion_name": "lesion|infarct|(?:^|[_-])les(?:[_\\-.]|$)|病灶|梗死",
+    "exclude_name": "(?:^|[._-])(?:adc|flair|b0|brain|t1w?|t2w?|warp|inversewarp|jacobian|reference|template|csf|wmh|qc|overlay|atlas|cst)(?:[._-]|$)|(?:inverse)?warp(?:ed)?field",
+    "exact_relative_name": "",
+    "accept_crossing_ids": []
+  },
+  "group_b_mm": 2
+}
