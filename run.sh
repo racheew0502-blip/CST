@@ -13,6 +13,7 @@ fi
 action="${1:-help}"
 if [[ "$action" == help || "$action" == --help ]]; then
     echo 'bash run.sh xfm [release|source|git]'
+    echo 'bash run.sh xfm-bg | xfm-status | xfm-stop'
     echo 'bash run.sh prepare <旧版目录> <模板环境> <分析环境> [上游图谱目录]'
     echo 'bash run.sh setup | test | scan | trial | extract | coverage | status | stop | resume [local|slurm]'
     echo 'bash run.sh spaces <组 A 来源空间> <组 B 2 mm 来源空间>'
@@ -20,6 +21,22 @@ if [[ "$action" == help || "$action" == --help ]]; then
     echo 'bash run.sh spaces3 <组 B 3 mm 来源空间>'
     exit 0
 fi
+case "$action" in
+  xfm-bg|xfm-status|xfm-stop)
+    [[ $# -eq 1 ]] || { echo "用法：bash run.sh $action"; exit 2; }
+    # 单独管理下载。构建模板前即可使用系统 Python，不依赖分析环境。
+    manager=(python3 -IB "$base/scripts/jobs.py")
+    control=(--state "$base/runs/state" --job xfm)
+    if [[ "$action" == xfm-bg ]]; then
+        export GIT_TERMINAL_PROMPT=0
+        export GIT_HTTP_LOW_SPEED_LIMIT=128 GIT_HTTP_LOW_SPEED_TIME=300
+        "${manager[@]}" start "${control[@]}" --backend local -- \
+            python3 -IBu "$base/scripts/prepare.py" xfm git --wait
+        echo "已提交后台下载。查看状态：bash run.sh xfm-status"
+        exit 0
+    fi
+    exec "${manager[@]}" "${action#xfm-}" "${control[@]}";;
+esac
 if [[ "$action" == xfm || "$action" == prepare ]]; then
     # 下载和准备均须显式调用，不在计算任务中联网。
     exec python3 -IB "$base/scripts/prepare.py" "$@"

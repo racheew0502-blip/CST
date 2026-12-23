@@ -318,6 +318,30 @@
         "panel": "dedicated",
         "clear": true
       }
+    },
+    {
+      "label": "CST 17 · 后台提交空间变换下载",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": ["${workspaceFolder}/run.sh", "xfm-bg"],
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "CST 18 · 查看后台下载进度",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": ["${workspaceFolder}/run.sh", "xfm-status"],
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "CST 19 · 停止后台下载",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": ["${workspaceFolder}/run.sh", "xfm-stop"],
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
     }
   ],
   "inputs": [

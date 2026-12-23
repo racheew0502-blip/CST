@@ -28,9 +28,10 @@ def check_hash(path, expected):
         raise ValueError(f"SHA256 校验失败，保留原文件供核查 {path}")
 
 
-def download_git():
+def download_git(background=False):
     # 在独立缓存中按需获取各层的数据，不改变代码仓库的分支和历史。
     remote = spec["git"]
+    delays = (3, 6, 15, 30, 60, 120, 180, 300) if background else (3, 6)
     cache = offline / ".xfm-git-v1"
     if cache.is_symlink():
         raise ValueError("请核对 Git 缓存目录")
@@ -54,26 +55,27 @@ def download_git():
             for i in range(count):
                 print(f"Git 读取空间变换 {i + 1}/{count}", flush=True)
                 # 每块最多约 8.1 MiB。整块读取成功才写入，重试不会重复拼接。
-                for attempt in range(3):
+                for attempt in range(len(delays) + 1):
                     try:
                         block = subprocess.check_output(git + ["cat-file", "blob", f"{head}:xfm.{i:02d}"])
                         break
                     except subprocess.CalledProcessError as error:
-                        if attempt == 2:
-                            raise ValueError("已保留 Git 缓存，可重新运行 bash run.sh xfm git") from error
-                        print(f"第 {i + 1} 块读取失败，正在重试", flush=True)
-                        time.sleep(3 * (attempt + 1))
+                        if attempt == len(delays):
+                            action = "xfm-bg" if background else "xfm git"
+                            raise ValueError(f"已保留 Git 缓存，可重新运行 bash run.sh {action}") from error
+                        print(f"第 {i + 1} 块读取失败，{delays[attempt]} 秒后重试", flush=True)
+                        time.sleep(delays[attempt])
                 stream.write(block)
         check_hash(assembled, spec["sha256"])
         os.link(assembled, xfm)
 
 
-def download(source):
+def download(source, background=False):
     partial = xfm.with_suffix(".h5.part")
     if xfm.is_symlink() or partial.is_symlink():
         raise ValueError("目标为符号链接，请核查 offline 目录")
     if not xfm.exists() and source == "git":
-        download_git()
+        download_git(background)
     elif not xfm.exists():
         if not partial.exists() or partial.stat().st_size < spec["bytes"]:
             url = spec[source] + spec["file"]
@@ -157,6 +159,7 @@ def main():
     sub = parser.add_subparsers(dest="action", required=True)
     fetch = sub.add_parser("xfm")
     fetch.add_argument("source", choices=("release", "source", "git"), nargs="?", default="release")
+    fetch.add_argument("--wait", action="store_true", help="等待正在运行的下载或模板准备完成")
     build = sub.add_parser("prepare")
     build.add_argument("previous", type=Path)
     build.add_argument("build", help="模板环境名或 Python 绝对路径")
@@ -169,9 +172,15 @@ def main():
         return
     offline.mkdir(exist_ok=True)
     with (offline / ".prepare.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            if args.action != "xfm" or not args.wait:
+                raise ValueError("已有下载或准备任务在运行，请稍后再试") from None
+            print("等待已有任务释放锁，随后复用缓存或校验已下载文件。", flush=True)
+            fcntl.flock(lock, fcntl.LOCK_EX)
         if args.action == "xfm":
-            download(args.source)
+            download(args.source, background=args.wait)
         else:
             prepare(args)
 
