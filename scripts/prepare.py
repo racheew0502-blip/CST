@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 
 base = Path(__file__).resolve().parents[1]
 config = base / "config"
@@ -52,8 +53,17 @@ def download_git():
         with assembled.open("xb") as stream:
             for i in range(count):
                 print(f"Git 读取空间变换 {i + 1}/{count}", flush=True)
-                subprocess.run(git + ["cat-file", "blob", f"{head}:xfm.{i:02d}"],
-                               stdout=stream, check=True)
+                # 每块最多约 8.1 MiB。整块读取成功才写入，重试不会重复拼接。
+                for attempt in range(3):
+                    try:
+                        block = subprocess.check_output(git + ["cat-file", "blob", f"{head}:xfm.{i:02d}"])
+                        break
+                    except subprocess.CalledProcessError as error:
+                        if attempt == 2:
+                            raise ValueError("已保留 Git 缓存，可重新运行 bash run.sh xfm git") from error
+                        print(f"第 {i + 1} 块读取失败，正在重试", flush=True)
+                        time.sleep(3 * (attempt + 1))
+                stream.write(block)
         check_hash(assembled, spec["sha256"])
         os.link(assembled, xfm)
 
